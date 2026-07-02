@@ -64,7 +64,10 @@ impl<'t> OurSlice<'t> {
     // )-> {
     // }
 
-    fn match_range(&self, delimiter: &str, range: Range<usize>) -> Self {
+    fn match_range<'s>(&'s self, delimiter: &str, range: Range<usize>) -> Self
+    where
+        't: 's,
+    {
         let OurSlice { full, from, to } = self;
         let Range { start, end } = range;
         let (_, mut found_delimiters) = self.string_matches(delimiter);
@@ -139,15 +142,6 @@ impl<'t, I: Iterator<Item = (usize, &'t str)>> OurMatch<'t> for (OurSlice<'t>, I
     // }
 }
 
-trait Dup {
-    fn dup<X>(&self) -> (&Self, X)
-    where
-        Self: Iterator<Item = X>;
-}
-
-// impl<'t, I: Iterator<Item = (usize, &'t str, &'t str)>> OurMatch<'t> for I {
-// }
-
 fn main() {
     let filecontents = "0001;20260702;123.45
 0001;20260402;123.45
@@ -162,18 +156,18 @@ fn main() {
     let res2 = filecontents
         .string_matches("\n")
         .match_range(1..2)
-        .match_range(";".into(), 1..2)
+        .match_range(";", 1..2)
         .chars_range(4..6);
 
-    // let res3 = filecontents
-    //     .string_matches("\n")
-    //     .match_range(1..2)
-    //     .string_matches(";")
-    //     .match_range(1..2)
-    //     .
-    //     .chars_range(4..6);
+    let res3 = filecontents
+        .string_matches("\n")
+        .match_range(1..2)
+        .string_matches(";")
+        .match_range(1..2)
+        .chars_range(4..6);
 
     dbg!(res.as_slice());
     dbg!(res2.as_slice());
     assert_eq!(res.as_slice(), res2.as_slice());
+    assert_eq!(res.as_slice(), res3.as_slice());
 }
