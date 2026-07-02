@@ -31,12 +31,20 @@ impl<'t> OurSlice<'t> {
         }
     }
 
-    fn as_slice(&self) -> &str {
+    fn as_slice(&self) -> &'t str {
         &self.full[self.from..self.to]
     }
 
-    fn string_matches(&self, delimiter: &str) -> (Self, impl Iterator<Item = (usize, &str)>) {
-        let OurSlice { full, from, to: _ } = self;
+    fn string_matches(
+        &self,
+        delimiter: &'t str,
+    ) -> (Self, impl Iterator<Item = (usize, &'t str)> + use<'t>) {
+        let OurSlice {
+            full: _,
+            from,
+            to: _,
+        } = self;
+        let from = *from;
         (
             self.clone(),
             self.as_slice()
@@ -45,15 +53,16 @@ impl<'t> OurSlice<'t> {
         )
     }
 
-    fn predicate_matches(
+    fn predicate_matches<P: Fn(char) -> bool>(
         &self,
-        predicate: impl Fn(char) -> bool,
-    ) -> impl Iterator<Item = (usize, &str)> {
+        predicate: P,
+    ) -> impl Iterator<Item = (usize, &'t str)> + use<'t, P> {
         let OurSlice {
             full: _,
             from,
             to: _,
         } = self;
+        let from = *from;
         self.as_slice()
             .match_indices(predicate)
             .map(move |(i, matched_str)| (from + i, matched_str))
@@ -86,7 +95,10 @@ impl<'t> OurSlice<'t> {
         todo!()
     }
 
-    fn chars_range(&self, range: Range<usize>) -> Self {
+    fn chars_range<'s>(&'s self, range: Range<usize>) -> Self
+    where
+        't: 's,
+    {
         let OurSlice { full, from, to: _ } = self;
         let Range { start, end } = range;
         let mut positions = self.as_slice().char_indices().skip(start);
@@ -107,7 +119,7 @@ trait OurMatch<'t> {
     fn match_range(self, range: Range<usize>) -> OurSlice<'t>;
 }
 
-impl<'t, I: Iterator<Item = (usize, &'t str)>> OurMatch<'t> for (OurSlice<'t>, I) {
+impl<'t, I: Iterator<Item = (usize, &'t str)> + 't> OurMatch<'t> for (OurSlice<'t>, I) {
     fn match_range(self, range: Range<usize>) -> OurSlice<'t> {
         let Range { start, end } = range;
         let (parent, mut found_delimiters) = self;
@@ -142,12 +154,7 @@ impl<'t, I: Iterator<Item = (usize, &'t str)>> OurMatch<'t> for (OurSlice<'t>, I
     // }
 }
 
-fn main() {
-    let filecontents = "0001;20260702;123.45
-0001;20260402;123.45
-0001;202ä0402;123.45
-";
-    let filecontents = OurSlice::from(filecontents);
+fn doit<'t>(filecontents: &'t OurSlice<'t>) {
     let res = filecontents
         .match_range("\n", 1..2)
         .match_range(";", 1..2)
@@ -170,4 +177,13 @@ fn main() {
     dbg!(res2.as_slice());
     assert_eq!(res.as_slice(), res2.as_slice());
     assert_eq!(res.as_slice(), res3.as_slice());
+}
+
+fn main() {
+    let filecontents = "0001;20260702;123.45
+0001;20260402;123.45
+0001;202ä0402;123.45
+";
+    let filecontents = OurSlice::from(filecontents);
+    doit(&filecontents);
 }
