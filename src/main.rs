@@ -1,11 +1,4 @@
-// struct Slice<'t>{
-//     slice: &'t str,
-//     position: Position,
-// }
-
 use std::ops::Range;
-
-use derive_more::From;
 
 /// A slice of original input with positions in ther
 #[derive(Debug, Clone)]
@@ -68,51 +61,6 @@ impl<'t> OurSlice<'t> {
             .map(move |(i, matched_str)| (from + i, matched_str))
     }
 
-    // fn chars_matches(
-
-    // )-> {
-    // }
-
-    fn match_range<'s>(&'s self, delimiter: &str, range: Range<usize>) -> Self
-    where
-        't: 's,
-    {
-        let OurSlice { full, from, to } = self;
-        let Range { start, end } = range;
-        let (_, mut found_delimiters) = self.string_matches(delimiter);
-        if let Some((found_start, found_str)) = found_delimiters.next() {
-            // -1 because we already took off the first match with next()
-            let how_many_to_skip = end - start - 1;
-            if let Some((found_end, _)) = found_delimiters.nth(how_many_to_skip) {
-                // dbg!((from, to, found_start, found_end));
-                return OurSlice {
-                    full,
-                    from: from + found_start + found_str.len(),
-                    to: from + found_end,
-                };
-            }
-        }
-        todo!()
-    }
-
-    fn chars_range<'s>(&'s self, range: Range<usize>) -> Self
-    where
-        't: 's,
-    {
-        let OurSlice { full, from, to: _ } = self;
-        let Range { start, end } = range;
-        let mut positions = self.as_slice().char_indices().skip(start);
-        if let Some((found_start, _)) = positions.next() {
-            if let Some((found_end, _)) = positions.nth(end - start - 1) {
-                return OurSlice {
-                    full,
-                    from: from + found_start,
-                    to: from + found_end,
-                };
-            }
-        }
-        todo!()
-    }
 }
 
 trait OurMatch<'t> {
@@ -134,6 +82,7 @@ impl<'t, I: Iterator<Item = (usize, &'t str)> + 't> OurMatch<'t> for (OurSlice<'
                 };
             }
         }
+        
         todo!()
     }
 
@@ -156,17 +105,6 @@ impl<'t, I: Iterator<Item = (usize, &'t str)> + 't> OurMatch<'t> for (OurSlice<'
 
 fn doit<'t>(filecontents: &'t OurSlice<'t>) {
     let res = filecontents
-        .match_range("\n", 1..2)
-        .match_range(";", 1..2)
-        .chars_range(4..6);
-
-    let res2 = filecontents
-        .string_matches("\n")
-        .match_range(1..2)
-        .match_range(";", 1..2)
-        .chars_range(4..6);
-
-    let res3 = filecontents
         .string_matches("\n")
         .match_range(1..2)
         .string_matches(";")
@@ -174,9 +112,6 @@ fn doit<'t>(filecontents: &'t OurSlice<'t>) {
         .chars_range(4..6);
 
     dbg!(res.as_slice());
-    dbg!(res2.as_slice());
-    assert_eq!(res.as_slice(), res2.as_slice());
-    assert_eq!(res.as_slice(), res3.as_slice());
 }
 
 fn main() {
