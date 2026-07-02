@@ -10,4 +10,4 @@ getrandom = "0.3.2"
 anyhow = "1.0.81"
 rand = "0.9.1"
 derive_more = { version = "2.0.1", features = [ "full" ] }
-
+thiserror = "2"
