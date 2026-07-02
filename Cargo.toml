@@ -1,0 +1,11 @@
+[package]
+name = "playground"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+#ambassador = "0.4"
+bumpalo = { version="3", features = ["boxed"] }
+getrandom = "0.3.2"
+anyhow = "1.0.81"
+rand = "0.9.1"
