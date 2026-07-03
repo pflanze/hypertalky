@@ -1,4 +1,20 @@
-use std::ops::Range;
+use std::ops::{
+    Bound, Range, RangeBounds, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive,
+};
+
+use anyhow::Result;
+
+struct StringMatchDesc<'t> {
+    desc: &'static str,
+    pattern: &'t str,
+}
+
+impl<'t> ToString for StringMatchDesc<'t> {
+    fn to_string(&self) -> String {
+        let Self { desc, pattern } = self;
+        format!("{pattern:?} {desc}")
+    }
+}
 
 /// A slice of original input with positions in ther
 #[derive(Debug, Clone)]
@@ -36,54 +52,82 @@ impl<'t> OurSlice<'t> {
     fn string_matches(
         &self,
         delimiter: &'t str,
-    ) -> (Self, impl Iterator<Item = DelimiterMatchItem> + use<'t>) {
+    ) -> Matches<
+        't,
+        StringMatchDesc<'t>,
+        DelimiterMatchItem,
+        impl Iterator<Item = DelimiterMatchItem> + use<'t>,
+    > {
         let OurSlice {
             full: _,
             from,
             to: _,
         } = self;
         let from = *from;
-        (
-            self.clone(),
-            self.as_slice()
+        Matches {
+            parent: self.clone(),
+            desc: StringMatchDesc {
+                desc: "string match(es)",
+                pattern: delimiter,
+            },
+            items: self
+                .as_slice()
                 .match_indices(delimiter)
                 .map(move |(i, matched_str)| DelimiterMatchItem {
                     start_pos: from + i,
                     end_pos: from + i + matched_str.len(),
                 }),
-        )
+        }
     }
 
     fn predicate_matches<P: Fn(char) -> bool>(
         &self,
         predicate: P,
-    ) -> (Self, impl Iterator<Item = DelimiterMatchItem> + use<'t, P>) {
+    ) -> Matches<
+        't,
+        &'static str,
+        DelimiterMatchItem,
+        impl Iterator<Item = DelimiterMatchItem> + use<'t, P>,
+    > {
         let OurSlice {
             full: _,
             from,
             to: _,
         } = self;
         let from = *from;
-        (
-            self.clone(),
-            self.as_slice()
+        Matches {
+            parent: self.clone(),
+            desc: "predicate match(es)",
+            items: self
+                .as_slice()
                 .match_indices(predicate)
                 .map(move |(i, matched_str)| DelimiterMatchItem {
                     start_pos: from + i,
                     end_pos: from + i + matched_str.len(),
                 }),
-        )
+        }
     }
 
-    fn chars(&self) -> (Self, impl Iterator<Item = CharMatchItem> + use<'t>) {
+    fn chars(
+        &self,
+    ) -> Matches<'t, &'static str, CharMatchItem, impl Iterator<Item = CharMatchItem> + use<'t>>
+    {
         let from = self.from;
-        (
-            self.clone(),
-            self.as_slice()
+        Matches {
+            parent: self.clone(),
+            desc: "chars",
+            items: self
+                .as_slice()
                 .char_indices()
                 .map(move |(i, _c)| CharMatchItem { pos: i + from }),
-        )
+        }
     }
+}
+
+struct Matches<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI>> {
+    parent: OurSlice<'t>,
+    desc: D,
+    items: I,
 }
 
 trait MatchItem {
@@ -125,49 +169,172 @@ impl MatchItem for DelimiterMatchItem {
     }
 }
 
-trait Capture<'t> {
-    fn capture(self, range: Range<usize>) -> OurSlice<'t>;
+#[derive(Debug, thiserror::Error)]
+#[error("failure capturing {range} {desc}")]
+pub struct CaptureFailure {
+    desc: String,
+    range: CaptureFailureRange,
 }
 
-impl<'t, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t> for (OurSlice<'t>, I) {
-    fn capture(self, range: Range<usize>) -> OurSlice<'t> {
-        let Range { start, end } = range;
-        let (parent, mut found_delimiters) = self;
-        if let Some(start_item) = found_delimiters.next() {
-            // -1 because we already took off the first match with next()
-            let how_many_to_skip = end - start - 1;
-            if let Some(end_item) = found_delimiters.nth(how_many_to_skip) {
-                return OurSlice {
-                    full: parent.full,
-                    from: start_item.position_for_region_starts(),
-                    to: end_item.position_for_region_ends(),
-                };
+#[derive(Debug, thiserror::Error)]
+pub enum CaptureFailureRange {
+    #[error("{0:?}")]
+    Range(Range<usize>),
+    #[error("{0:?}")]
+    RangeInclusive(RangeInclusive<usize>),
+    #[error("..")]
+    RangeFull(RangeFull),
+    #[error("{0:?}")]
+    RangeFrom(RangeFrom<usize>),
+    #[error("{0:?}")]
+    RangeTo(RangeTo<usize>),
+    #[error("{0:?}")]
+    RangeToInclusive(RangeToInclusive<usize>),
+}
+
+// The `#[from]` syntax of thiserror does not work for ranges because
+// they don't implement Error, and additionally deriving
+// `derive_more::From` leads to conflicting implementations, thus
+// define those manually via helper macro.
+macro_rules! def_from {
+    { $T:ty, $N:tt } => {
+        impl From<$T> for CaptureFailureRange {
+            fn from(value: $T) -> Self {
+                CaptureFailureRange::$N(value)
             }
         }
-
-        todo!()
     }
 }
 
-fn doit<'t>(filecontents: &'t OurSlice<'t>) {
-    let res = filecontents
-        .string_matches("\n")
-        .capture(1..2)
-        .debug()
-        .string_matches(";")
-        .capture(1..2)
-        .debug()
-        .chars()
-        .capture(4..6);
+def_from!(Range<usize>, Range);
+def_from!(RangeInclusive<usize>, RangeInclusive);
+def_from!(RangeFull, RangeFull);
+def_from!(RangeFrom<usize>, RangeFrom);
+def_from!(RangeTo<usize>, RangeTo);
+def_from!(RangeToInclusive<usize>, RangeToInclusive);
 
-    dbg!(res.as_slice());
+trait Capture<'t> {
+    fn capture<R>(self, range: R) -> Result<OurSlice<'t>, CaptureFailure>
+    where
+        R: RangeBounds<usize> + Clone,
+        CaptureFailureRange: From<R>;
 }
 
-fn main() {
+impl<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t>
+    for Matches<'t, D, MI, I>
+{
+    fn capture<R>(self, range: R) -> Result<OurSlice<'t>, CaptureFailure>
+    where
+        R: RangeBounds<usize> + Clone,
+        CaptureFailureRange: From<R>,
+    {
+        fn capture_from_start<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't, R>(
+            parent: OurSlice<'t>,
+            desc: D,
+            range: &R,
+            mut found_delimiters: I,
+            start: usize,
+            end_bound: Bound<&usize>,
+        ) -> Result<OurSlice<'t>, CaptureFailure>
+        where
+            R: RangeBounds<usize> + Clone,
+            CaptureFailureRange: From<R>,
+        {
+            if let Some(start_item) = found_delimiters.next() {
+                if let Some(end) = match end_bound {
+                    Bound::Included(n) => Some(*n + 1),
+                    Bound::Excluded(n) => Some(*n),
+                    Bound::Unbounded => None,
+                } {
+                    // -1 because we already took off the first match with next()
+                    let how_many_to_skip = end - start - 1;
+                    if let Some(end_item) = found_delimiters.nth(how_many_to_skip) {
+                        Ok(OurSlice {
+                            full: parent.full,
+                            from: start_item.position_for_region_starts(),
+                            to: end_item.position_for_region_ends(),
+                        })
+                    } else {
+                        Err(CaptureFailure {
+                            desc: desc.to_string(),
+                            range: range.clone().into(),
+                        })
+                    }
+                } else {
+                    if let Some(end_item) = found_delimiters.last() {
+                        Ok(OurSlice {
+                            full: parent.full,
+                            from: start_item.position_for_region_starts(),
+                            to: end_item.position_for_region_ends(),
+                        })
+                    } else {
+                        // take position of start_item as end position as well
+                        todo!()
+                    }
+                }
+            } else {
+                // XXX but 0..0 or so?
+                Err(CaptureFailure {
+                    desc: desc.to_string(),
+                    range: range.clone().into(),
+                })
+            }
+        }
+
+        let Matches {
+            parent,
+            desc,
+            items,
+        } = self;
+
+        if let Some(start) = match range.start_bound() {
+            Bound::Included(a) => Some(a),
+            Bound::Excluded(_) => unreachable!("right?"),
+            Bound::Unbounded => None,
+        } {
+            capture_from_start(
+                parent,
+                desc,
+                &range,
+                items.skip(*start),
+                *start,
+                range.end_bound(),
+            )
+        } else {
+            capture_from_start(parent, desc, &range, items, 0, range.end_bound())
+        }
+    }
+}
+
+fn doit<'t>(filecontents: &'t OurSlice<'t>) -> Result<()> {
+    let res = filecontents
+        .string_matches("\n")
+        .capture(1..2)?
+        .debug()
+        .string_matches(";")
+        .capture(1..2)?
+        .debug()
+        .chars()
+        .capture(4..6)?;
+
+    dbg!(res.as_slice());
+
+    let res = filecontents
+        .string_matches("\n")
+        .capture(2..30)?
+        .predicate_matches(|c: char| c.is_ascii_digit())
+        .capture(3..10)?;
+
+    dbg!(res.as_slice());
+    Ok(())
+}
+
+fn main() -> Result<()> {
     let filecontents = "0001;20260702;123.45
-0001;20260402;123.45
-0001;202ä0402;123.45
+0002;20260402;123.45
+00034;202ä0402;123.45
 ";
     let filecontents = OurSlice::from(filecontents);
-    doit(&filecontents);
+    doit(&filecontents)?;
+    Ok(())
 }
