@@ -1,4 +1,4 @@
-# HyperTalk alike selection library
+# HyperTalk-alike text selection library
 
 The idea is to drill down a string iteratively until one gets the
 piece of information one wants. 
