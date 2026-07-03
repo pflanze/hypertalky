@@ -2,6 +2,7 @@
 name = "hypertalky"
 version = "0.1.0"
 edition = "2024"
+license = "public domain"
 
 [dependencies]
 anyhow = "1.0.81"
