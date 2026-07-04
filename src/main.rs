@@ -209,22 +209,22 @@ pub enum CaptureFailureRange {
 // they don't implement Error, and additionally deriving
 // `derive_more::From` leads to conflicting implementations, thus
 // define those manually via helper macro.
-macro_rules! def_from {
-    { $T:ty, $N:tt } => {
-        impl From<$T> for CaptureFailureRange {
-            fn from(value: $T) -> Self {
+macro_rules! impl_from_for_capture_failure_range {
+    { $N:tt $($A:tt)* } => {
+        impl From<$N$($A)*> for CaptureFailureRange {
+            fn from(value: $N$($A)*) -> Self {
                 CaptureFailureRange::$N(value)
             }
         }
     }
 }
 
-def_from!(Range<usize>, Range);
-def_from!(RangeInclusive<usize>, RangeInclusive);
-def_from!(RangeFull, RangeFull);
-def_from!(RangeFrom<usize>, RangeFrom);
-def_from!(RangeTo<usize>, RangeTo);
-def_from!(RangeToInclusive<usize>, RangeToInclusive);
+impl_from_for_capture_failure_range!(Range<usize>);
+impl_from_for_capture_failure_range!(RangeInclusive<usize>);
+impl_from_for_capture_failure_range!(RangeFull);
+impl_from_for_capture_failure_range!(RangeFrom<usize>);
+impl_from_for_capture_failure_range!(RangeTo<usize>);
+impl_from_for_capture_failure_range!(RangeToInclusive<usize>);
 
 trait Capture<'t> {
     fn capture<R>(self, range: R) -> Result<OurSlice<'t>, CaptureFailure>
