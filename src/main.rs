@@ -23,6 +23,9 @@ struct OurSlice<'t> {
     full: &'t str,
     from: usize,
     to: usize,
+    /// How many narrowing steps have been done to reach this slice
+    /// (for `debug` and error reporting)
+    step: u32,
 }
 
 impl<'t> From<&'t str> for OurSlice<'t> {
@@ -35,13 +38,20 @@ impl<'t> OurSlice<'t> {
     fn new(full: &'t str) -> Self {
         OurSlice {
             full,
+            step: 0,
             from: 0,
             to: full.len(),
         }
     }
 
     fn debug(self) -> Self {
-        eprintln!("debug: {}..{} = {:?}", self.from, self.to, self.as_slice());
+        eprintln!(
+            "debug: selection after step {}: {}..{} = {:?}",
+            self.step,
+            self.from,
+            self.to,
+            self.as_slice()
+        );
         self
     }
 
@@ -60,6 +70,7 @@ impl<'t> OurSlice<'t> {
     > {
         let OurSlice {
             full: _,
+            step: _,
             from,
             to: _,
         } = self;
@@ -91,6 +102,7 @@ impl<'t> OurSlice<'t> {
     > {
         let OurSlice {
             full: _,
+            step: _,
             from,
             to: _,
         } = self;
@@ -170,9 +182,10 @@ impl MatchItem for DelimiterMatchItem {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("failure capturing {range} {desc}")]
+#[error("failure capturing {range} {desc} after step {step}")]
 pub struct CaptureFailure {
     desc: String,
+    step: u32,
     range: CaptureFailureRange,
 }
 
@@ -251,12 +264,14 @@ impl<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t>
                     if let Some(end_item) = found_delimiters.nth(how_many_to_skip) {
                         Ok(OurSlice {
                             full: parent.full,
+                            step: parent.step + 1,
                             from: start_item.position_for_region_starts(),
                             to: end_item.position_for_region_ends(),
                         })
                     } else {
                         Err(CaptureFailure {
                             desc: desc.to_string(),
+                            step: parent.step,
                             range: range.clone().into(),
                         })
                     }
@@ -264,6 +279,7 @@ impl<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t>
                     if let Some(end_item) = found_delimiters.last() {
                         Ok(OurSlice {
                             full: parent.full,
+                            step: parent.step + 1,
                             from: start_item.position_for_region_starts(),
                             to: end_item.position_for_region_ends(),
                         })
@@ -276,6 +292,7 @@ impl<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t>
                 // XXX but 0..0 or so?
                 Err(CaptureFailure {
                     desc: desc.to_string(),
+                    step: parent.step,
                     range: range.clone().into(),
                 })
             }
