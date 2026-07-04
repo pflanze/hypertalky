@@ -182,7 +182,7 @@ impl MatchItem for DelimiterMatchItem {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("failure capturing {range} {desc} after step {step}")]
+#[error("failure to capture {range} {desc} after step {step}")]
 pub struct CaptureFailure {
     desc: String,
     step: u32,
