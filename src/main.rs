@@ -44,7 +44,7 @@ impl<'t> OurSlice<'t> {
         }
     }
 
-    fn debug(self) -> Self {
+    fn debug(&self) -> &Self {
         eprintln!(
             "debug: selection after step {}: {}..{} = {:?}",
             self.step,
@@ -325,6 +325,7 @@ impl<'t, D: ToString, MI: MatchItem, I: Iterator<Item = MI> + 't> Capture<'t>
 
 fn doit<'t>(filecontents: &'t OurSlice<'t>) -> Result<()> {
     let res = filecontents
+        .debug()
         .string_matches("\n")
         .capture(1..2)?
         .debug()
