@@ -336,6 +336,7 @@ impl CaptureRange {
 impl<'t, D: PluralityDisplay + IntoOwned, MI: MatchItem, I: Iterator<Item = MI> + Clone + 't>
     Matches<'t, D, MI, I>
 {
+    /// Capture one or more sections from `Matches` as a new `OurSlice`
     pub fn capture<R>(self, capture_range: R) -> Result<OurSlice<'t>, CaptureFailure>
     where
         CaptureRange: From<R>,

@@ -1,9 +1,12 @@
 # HyperTalk-alike text selection library
 
-The idea is to drill down a string iteratively until one gets the
-piece of information one wants. 
+This is a HyperTalk-inspired string matching libraray. The idea is to
+drill down a string iteratively until one gets the piece of
+information one wants.
 
-Andreas' examples:
+## How it works in HyperTalk
+
+Only Andreas actually knows HyperTalk. His examples:
 
     put 4 into x   -- let x = 4u8;
     get the width of button "OK"
@@ -24,17 +27,50 @@ Andreas' examples:
 
     put item 2 of l into date
 
-This (currently) only supports retrieving *one* string (e.g. a month
-value in a particular CSV field in a particular line), in fact that
-appears to be the defining feature. To get more occurrences of such a
-string, e.g. in another line, one would have to run the full query
-again with different parameters (there is an obvious performance
-implications in this, which we don't currently know how to solve).
+## How it (currently) works in this implementation
 
-It is currently also unfinished: there is one `todo!()` left in the
-code, and there are some bugs with the handling of ranges in
-`capture()`.
+The defining principle of the HyperTalk feature that Andreas is
+interested in appears to be to incrementally narrow a window into the
+text. In particular, the user's code narrows a *single* window into
+the text, i.e. there's no concept of mapping, just
+narrowing. E.g. successive query steps are "split on newlines", "from
+that, take the item no. `n`", "split that by ';'", "from that, take
+item 2", "split that into characters", "from that take items
+(i.e. characters) 4-6", which then e.g. represents the month
+number.
 
-The `debug()` method is totally optional, it does not change anything
-in the query, but just prints a line to stderr showing the current
-string selection.
+That query could be done in a loop, where `n` above is the loop
+variable. We note though that re-issuing the full query (all 3 query
+steps as listed in this example) is inefficient: re-splitting the
+whole text into lines just to get the next line wastes work. We will
+think about how to get back efficiency later--probably by allowing to
+iterate over all the items of one query level instead of selecting one
+of them. (What approaches does HyperTalk offer to make it efficient?)
+
+In the interest of composability, our API offers two contexts:
+
+ 1. `OurSlice`: this represents a slice of the original text; this
+    type offers methods for chunking up the text, currently
+    `string_matches` (split on a delimiter), `predicate_matches`
+    (split on a character for which a predicate returns true), and
+    `chars` (split on every character). These methods return the
+    `Matches` type, described below.
+
+    There is also a method `debug` which shows the slice of text that
+    `&self` represents, and returns `&self` so that other methods can
+    be chained after it (so that `debug` can be inserted before the
+    other methods and removed again easily).
+
+ 2. `Matches`: this represents a sequence of sections of the text, the
+    result of match methods. Offers the `capture` method which
+    captures a number of sections represented by the `Matches` as a
+    new `OurSlice`.
+
+So, the matching methods and `capture` are called in turn, each pair
+constituting one iteration of narrowing. The reason for this design is
+that there might be more ways to capture, and keeping the capturing
+semantics separate from the matching semantics might make the code
+more composable. We'll see. But this approach means that unlike
+Andreas' example of having a single method doing both as in
+`.split(<DELIMITER>, <RANGE>)`, that example would be written as
+`.string_matches(<DELIMITER>).capture(<RANGE>)`.
