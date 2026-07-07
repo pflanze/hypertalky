@@ -3,11 +3,11 @@ use std::{
     ops::{Range, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive},
 };
 
-use crate::{into_owned::IntoOwned, our_slice::OurSlice, plurality_display::PluralityDisplay};
+use crate::{into_owned::IntoOwned, plurality_display::PluralityDisplay, selection::Selection};
 
 #[derive(Debug, Clone)]
 pub struct Matches<'t, D, MI: MatchItem, I: Iterator<Item = MI> + Clone> {
-    pub(crate) parent: OurSlice<'t>,
+    pub(crate) parent: Selection<'t>,
     pub(crate) desc: D,
     pub(crate) items: I,
 }
@@ -135,7 +135,7 @@ impl<
 > Matches<'t, D, MI, I>
 {
     /// Capture one or more sections from `Matches` as a new `OurSlice`
-    pub fn capture<R>(&self, capture_range: R) -> Result<OurSlice<'t>, CaptureFailure>
+    pub fn capture<R>(&self, capture_range: R) -> Result<Selection<'t>, CaptureFailure>
     where
         CaptureRange: From<R>,
     {
@@ -167,13 +167,13 @@ impl<
     }
 
     fn capture_from_start_of<I2: Iterator<Item = MI> + Clone + 't>(
-        parent: OurSlice<'t>,
+        parent: Selection<'t>,
         desc: D,
         capture_range: CaptureRange,
         mut found_delimiters: I2,
         start: usize,
         end: Option<usize>,
-    ) -> Result<OurSlice<'t>, CaptureFailure> {
+    ) -> Result<Selection<'t>, CaptureFailure> {
         if let Some(start_item) = found_delimiters.next() {
             if let Some(end) = end {
                 // end_item is never the start_item! Two items are
@@ -193,7 +193,7 @@ impl<
                     }
 
                     if let Some(end_item) = found_delimiters.next() {
-                        return Ok(OurSlice {
+                        return Ok(Selection {
                             full: parent.full,
                             step: parent.step + 1,
                             from: start_item.position_for_region_starts(),
@@ -209,7 +209,7 @@ impl<
                 });
             } else {
                 if let Some(end_item) = found_delimiters.last() {
-                    Ok(OurSlice {
+                    Ok(Selection {
                         full: parent.full,
                         step: parent.step + 1,
                         from: start_item.position_for_region_starts(),

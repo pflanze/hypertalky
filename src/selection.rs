@@ -36,7 +36,7 @@ impl PluralityDisplay for StringMatchDesc<'static> {
 
 /// A slice of original input with positions in ther
 #[derive(Debug, Clone)]
-pub struct OurSlice<'t> {
+pub struct Selection<'t> {
     /// Always the full original input
     pub(crate) full: &'t str,
     pub(crate) from: usize,
@@ -46,15 +46,15 @@ pub struct OurSlice<'t> {
     pub(crate) step: u32,
 }
 
-impl<'t> From<&'t str> for OurSlice<'t> {
+impl<'t> From<&'t str> for Selection<'t> {
     fn from(value: &'t str) -> Self {
-        OurSlice::new(value)
+        Selection::new(value)
     }
 }
 
-impl<'t> OurSlice<'t> {
+impl<'t> Selection<'t> {
     pub fn new(full: &'t str) -> Self {
-        OurSlice {
+        Selection {
             full,
             step: 0,
             from: 0,
@@ -97,7 +97,7 @@ impl<'t> OurSlice<'t> {
         DelimiterMatchItem,
         impl Iterator<Item = DelimiterMatchItem> + Clone + use<'d, 't>,
     > {
-        let OurSlice {
+        let Selection {
             full: _,
             step: _,
             from,
@@ -128,7 +128,7 @@ impl<'t> OurSlice<'t> {
         DelimiterMatchItem,
         impl Iterator<Item = DelimiterMatchItem> + Clone + use<'t, P>,
     > {
-        let OurSlice {
+        let Selection {
             full: _,
             step: _,
             from,

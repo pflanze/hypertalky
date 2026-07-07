@@ -1,7 +1,7 @@
 use anyhow::Result;
-use hypertalky::OurSlice;
+use hypertalky::Selection;
 
-fn doit<'t>(filecontents: &'t OurSlice<'t>) -> Result<()> {
+fn doit<'t>(filecontents: &'t Selection<'t>) -> Result<()> {
     let res = filecontents
         .debug()
         .string_matches("\n")
@@ -31,7 +31,7 @@ fn main() -> Result<()> {
 0002;20260402;123.45
 00034;202ä0402;123.45
 ";
-    let filecontents = OurSlice::from(filecontents);
+    let filecontents = Selection::from(filecontents);
     doit(&filecontents)?;
     Ok(())
 }

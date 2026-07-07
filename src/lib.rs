@@ -1,10 +1,10 @@
 pub mod into_owned;
 pub mod matches;
-pub mod our_slice;
 pub mod plurality_display;
+pub mod selection;
 
 pub use matches::CaptureFailure;
-pub use our_slice::OurSlice;
+pub use selection::Selection;
 
 #[cfg(test)]
 mod tests {
@@ -12,7 +12,7 @@ mod tests {
 
     #[test]
     fn t_() -> Result<(), CaptureFailure> {
-        let t: OurSlice = "Color 6 is hue 9, I'll bet 300 quid!".into();
+        let t: Selection = "Color 6 is hue 9, I'll bet 300 quid!".into();
 
         let m = t.predicate_matches(|c| c.is_ascii_digit());
         assert_eq!(m.capture(0..1)?.as_slice(), " is hue ");

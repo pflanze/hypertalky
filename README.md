@@ -49,7 +49,7 @@ of them. (What approaches does HyperTalk offer to make it efficient?)
 
 In the interest of composability, our API offers two contexts:
 
- 1. `OurSlice`: this represents a slice of the original text; this
+ 1. `Selection`: this represents a slice of the original text; this
     type offers methods for chunking up the text, currently
     `string_matches` (split on a delimiter), `predicate_matches`
     (split on a character for which a predicate returns true), and
@@ -64,7 +64,7 @@ In the interest of composability, our API offers two contexts:
  2. `Matches`: this represents a sequence of sections of the text, the
     result of match methods. Offers the `capture` method which
     captures a number of sections represented by the `Matches` as a
-    new `OurSlice`.
+    new `Selection`.
 
 So, the matching methods and `capture` are called in turn, each pair
 constituting one iteration of narrowing. The reason for this design is
