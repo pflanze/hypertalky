@@ -113,11 +113,15 @@ impl CaptureRange {
     }
 }
 
-impl<'t, D: PluralityDisplay + IntoOwned, MI: MatchItem, I: Iterator<Item = MI> + Clone + 't>
-    Matches<'t, D, MI, I>
+impl<
+    't,
+    D: PluralityDisplay + IntoOwned + Clone,
+    MI: MatchItem,
+    I: Iterator<Item = MI> + Clone + 't,
+> Matches<'t, D, MI, I>
 {
     /// Capture one or more sections from `Matches` as a new `OurSlice`
-    pub fn capture<R>(self, capture_range: R) -> Result<OurSlice<'t>, CaptureFailure>
+    pub fn capture<R>(&self, capture_range: R) -> Result<OurSlice<'t>, CaptureFailure>
     where
         CaptureRange: From<R>,
     {
@@ -125,7 +129,7 @@ impl<'t, D: PluralityDisplay + IntoOwned, MI: MatchItem, I: Iterator<Item = MI> 
             parent,
             desc,
             items,
-        } = self;
+        } = self.clone();
 
         let capture_range = CaptureRange::from(capture_range);
         let (start, end) = capture_range.bounds().ok_or_else(|| CaptureFailure {
