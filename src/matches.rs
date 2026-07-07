@@ -111,6 +111,20 @@ impl CaptureRange {
             999
         }
     }
+
+    /// Only returns true if it's guaranteed that the captured
+    /// selection will be empty
+    fn is_empty(&self) -> bool {
+        match self {
+            CaptureRange::Range(r) => r.is_empty(),
+            CaptureRange::RangeInclusive(r) => r.is_empty(),
+            CaptureRange::RangeFull(_) => false,
+            CaptureRange::RangeFrom(_) => false,
+            CaptureRange::RangeTo(range_to) => range_to.end == 0,
+            CaptureRange::RangeToInclusive(_) => false, // ..=0 is non-empty
+            CaptureRange::Nth(_) => false,
+        }
+    }
 }
 
 impl<
@@ -132,6 +146,9 @@ impl<
         } = self.clone();
 
         let capture_range = CaptureRange::from(capture_range);
+        if capture_range.is_empty() {
+            return Ok(parent.to_empty());
+        }
         let (start, end) = capture_range.bounds().ok_or_else(|| CaptureFailure {
             desc: Box::new(format!(
                 "number overflow calculating the exclusive range end while {}",
@@ -210,7 +227,6 @@ impl<
                 }
             }
         } else {
-            // XXX but 0..0 or so?
             Err(CaptureFailure {
                 desc: Box::new(desc.into_owned()),
                 step: parent.step,

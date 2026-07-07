@@ -77,6 +77,17 @@ impl<'t> OurSlice<'t> {
         &self.full[self.from..self.to]
     }
 
+    /// Change self to use the 0..0 slice; maintains `full`, and adds
+    /// one to the `step` counter
+    pub fn to_empty(&self) -> Self {
+        Self {
+            full: self.full,
+            from: 0,
+            to: 0,
+            step: self.step + 1,
+        }
+    }
+
     pub fn string_matches<'d>(
         &self,
         delimiter: &'d str,
