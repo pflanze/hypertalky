@@ -77,13 +77,13 @@ impl<'t> OurSlice<'t> {
         &self.full[self.from..self.to]
     }
 
-    /// Change self to use the 0..0 slice; maintains `full`, and adds
-    /// one to the `step` counter
+    /// Change self to use the `from..from` slice; maintains `full`,
+    /// and adds one to the `step` counter
     pub fn to_empty(&self) -> Self {
         Self {
             full: self.full,
-            from: 0,
-            to: 0,
+            from: self.from,
+            to: self.from,
             step: self.step + 1,
         }
     }
