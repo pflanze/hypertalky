@@ -90,13 +90,13 @@ Andreas' example of having a single method doing both as in
     presumably over the capturable regions? As if doing `for i in 0.. {
     matches.capture(i) }`. Two questions here:
 
-     a. Should we move the logic to go from boundaries to regions out
+     1. Should we move the logic to go from boundaries to regions out
         of `capture` into the matcher methods (and then make `Matches`
         into an `Iterator`)? Or add a method on `Matches` that maps it
         to an `Iterator` over regions, and change `capture` to call
         that internally?
 
-     b. What features do we want for modifying how matches turn into regions?
+     2. What features do we want for modifying how matches turn into regions?
 
          -  Optionally include the regions before the first and after the
             last match? Always both at the same time? Should there be
