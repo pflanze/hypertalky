@@ -74,3 +74,34 @@ more composable. We'll see. But this approach means that unlike
 Andreas' example of having a single method doing both as in
 `.split(<DELIMITER>, <RANGE>)`, that example would be written as
 `.string_matches(<DELIMITER>).capture(<RANGE>)`.
+
+## Questions
+
+ 1. What is the reason that we have the custom slice type, `Selection`?
+    Is there any reason to maintain positions relative to the original
+    input? Presumably just for debugging, i.e. location tracking. But
+    this should then probably be done in a way that also tracks the
+    source of the text (file path or similar)? Looked at it this way,
+    this becomes an orthogonal concern, no? Could implement the API for
+    normal slices *and* the location-enriched slices? And proxy all
+    methods on `&str` to the location-enriched types, too.
+
+ 2. We want to be able to iterate over the matches; or more precisely,
+    presumably over the capturable regions? As if doing `for i in 0.. {
+    matches.capture(i) }`. Two questions here:
+
+     a. Should we move the logic to go from boundaries to regions out
+        of `capture` into the matcher methods (and then make `Matches`
+        into an `Iterator`)? Or add a method on `Matches` that maps it
+        to an `Iterator` over regions, and change `capture` to call
+        that internally?
+
+     b. What features do we want for modifying how matches turn into regions?
+
+         -  Optionally include the regions before the first and after the
+            last match? Always both at the same time? Should there be
+            empty regions if matches are at the beginning or end of the
+            text?
+         -  Anything else?
+
+
