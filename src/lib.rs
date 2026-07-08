@@ -22,7 +22,8 @@ mod tests {
         assert_eq!(m.capture(1..=1)?.as_slice(), ", I'll bet ");
         assert_eq!(m.capture(2)?.as_slice(), "");
 
-        let s = m.capture(1..=1)?; // " is hue 9, I'll bet "
+        let s = m.capture(1..=1)?;
+        assert_eq!(s.as_slice(), ", I'll bet ");
         let cs = s.chars();
         assert_eq!(cs.capture(0)?.as_slice(), ",");
         assert_eq!(cs.capture(1)?.as_slice(), " ");
